@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#7c3aed">
+<title>HabitCoins</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --purple-dark: #5b21b6;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --blue: #2563eb;
+    --blue-light: #dbeafe;
+    --bg: #f5f3ff;
+    --surface: #ffffff;
+    --text: #1e1b4b;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --coin: #f59e0b;
+    --coin-glow: #fbbf24;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(124,58,237,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 420px;
+    margin: 0 auto;
+    padding-bottom: 90px;
+    position: relative;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--purple);
+    color: white;
+    padding: 20px 20px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -12px; left: 0; right: 0;
+    height: 24px;
+    background: var(--bg);
+    border-radius: 24px 24px 0 0;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .app-name { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header-date { font-size: 13px; opacity: 0.8; }
+  .streak-badge {
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .coin-display {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.15);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+  }
+  .coin-icon { font-size: 36px; }
+  .coin-amount { font-size: 36px; font-weight: 700; line-height: 1; }
+  .coin-label { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .coin-earned-today { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+
+  /* PROGRESS BAR */
+  .progress-section { padding: 16px 20px 0; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--coin)); border-radius: 4px; transition: width 0.4s ease; }
+
+  /* TABS */
+  .tabs { display: flex; padding: 16px 20px 0; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1.5px solid var(--border);
+  }
+  .tab.active { background: var(--purple); color: white; border-color: var(--purple); }
+
+  /* PAGE */
+  .page { display: none; padding: 16px 20px; }
+  .page.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .add-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--purple);
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s;
+  }
+  .add-btn:active { transform: scale(0.92); }
+
+  /* TASK CARD */
+  .task-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+    cursor: pointer;
+    user-select: none;
+  }
+  .task-card:active { transform: scale(0.98); }
+  .task-card.completed { opacity: 0.6; background: var(--green-light); border-color: #a7f3d0; }
+  .task-card.must-do { border-left: 4px solid var(--red); }
+  .task-card.must-do.completed { border-left-color: var(--green); }
+
+  .task-check {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .task-card.completed .task-check { background: var(--green); border-color: var(--green); color: white; }
+  .task-card.must-do .task-check { border-color: var(--red); }
+  .task-card.must-do.completed .task-check { background: var(--green); border-color: var(--green); }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-card.completed .task-name { text-decoration: line-through; }
+  .task-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 8px; align-items: center; }
+  .task-type-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .badge-must { background: var(--red-light); color: var(--red); }
+  .badge-daily { background: var(--blue-light); color: var(--blue); }
+
+  .task-coins {
+    font-size: 14px; font-weight: 700; color: var(--amber);
+    display: flex; align-items: center; gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+  .icon-btn:active { transform: scale(0.9); }
+  .delete-btn { color: var(--red); }
+  .delete-btn:hover { background: var(--red-light); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .empty-sub { font-size: 13px; }
+
+  /* REWARDS */
+  .reward-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+  }
+  .reward-emoji { font-size: 32px; flex-shrink: 0; }
+  .reward-info { flex: 1; }
+  .reward-name { font-size: 15px; font-weight: 700; }
+  .reward-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .reward-cost { font-size: 15px; font-weight: 700; color: var(--amber); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .redeem-btn {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--purple);
+    color: white;
+    flex-shrink: 0;
+  }
+  .redeem-btn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; }
+  .redeem-btn:not(:disabled):active { transform: scale(0.95); }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    border: 1.5px solid var(--border);
+  }
+  .stat-value { font-size: 28px; font-weight: 700; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .stat-purple { color: var(--purple); }
+  .stat-amber { color: var(--amber); }
+  .stat-green { color: var(--green); }
+  .stat-red { color: var(--red); }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .history-icon { font-size: 18px; }
+  .history-text { flex: 1; }
+  .history-time { font-size: 12px; color: var(--text-muted); }
+  .history-coins { font-weight: 700; color: var(--amber); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 env(safe-area-inset-bottom, 8px);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .nav-btn .nav-icon { font-size: 22px; }
+  .nav-btn.active { color: var(--purple); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 420px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  .form-input:focus { border-color: var(--purple); }
+
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type-btn {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .type-btn.selected { border-color: var(--purple); background: var(--purple-light); color: var(--purple); }
+
+  .coins-display { display: flex; align-items: center; gap: 10px; }
+  .coins-display input { flex: 1; }
+  .coins-preview { font-size: 20px; font-weight: 700; color: var(--amber); }
+
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--purple);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s;
+  }
+  .save-btn:active { transform: scale(0.98); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--text);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 300px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* CELEBRATION */
+  .celebration {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 32px 40px;
+    text-align: center;
+    z-index: 300;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .celebration.show { transform: translate(-50%, -50%) scale(1); }
+  .cel-emoji { font-size: 64px; margin-bottom: 8px; }
+  .cel-title { font-size: 22px; font-weight: 800; color: var(--purple); }
+  .cel-sub { font-size: 15px; color: var(--text-muted); margin-top: 4px; }
+  .cel-coins { font-size: 32px; font-weight: 800; color: var(--amber); margin: 8px 0; }
+
+  .must-section { margin-bottom: 24px; }
+  .daily-section { margin-bottom: 24px; }
+
+  /* Floating confetti dots */
+  .confetti-dot {
+    position: fixed;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 299;
+    animation: fall 1.5s ease-in forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="app-name">🪙 HabitCoins</div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div class="streak-badge">🔥 <span id="streakCount">0</span> day streak</div>
+  </div>
+  <div class="coin-display">
+    <div class="coin-icon">🪙</div>
+    <div>
+      <div class="coin-amount" id="coinAmount">0</div>
+      <div class="coin-label">Total Coins</div>
+      <div class="coin-earned-today">+<span id="todayCoins">0</span> earned today</div>
+    </div>
+  </div>
+</div>
+
+<div class="progress-section">
+  <div class="progress-label">
+    <span>Today's Progress</span>
+    <span id="progressText">0 / 0 tasks</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('tasks')">📋 Tasks</button>
+  <button class="tab" onclick="switchTab('rewards')">🎁 Rewards</button>
+  <button class="tab" onclick="switchTab('stats')">📊 Stats</button>
+</div>
+
+<!-- TASKS PAGE -->
+<div class="page active" id="page-tasks">
+  <div class="must-section">
+    <div class="section-header">
+      <div class="section-title">🔴 Must-Do Tasks</div>
+      <button class="add-btn" onclick="openAddTask('must')">+</button>
+    </div>
+    <div id="mustTasks"></div>
+  </div>
+
+  <div class="daily-section">
+    <div class="section-header">
+      <div class="section-title">🔵 Daily Habits</div>
+      <button class="add-btn" onclick="openAddTask('daily')">+</button>
+    </div>
+    <div id="dailyTasks"></div>
+  </div>
+</div>
+
+<!-- REWARDS PAGE -->
+<div class="page" id="page-rewards">
+  <div class="section-header">
+    <div class="section-title">🎁 Your Rewards</div>
+    <button class="add-btn" onclick="openAddReward()">+</button>
+  </div>
+  <div id="rewardsList"></div>
+</div>
+
+<!-- STATS PAGE -->
+<div class="page" id="page-stats">
+  <div class="section-title" style="margin-bottom:14px">📊 Your Stats</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value stat-amber" id="stat-total-coins">0</div>
+      <div class="stat-label">🪙 Total Coins</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-purple" id="stat-streak">0</div>
+      <div class="stat-label">🔥 Day Streak</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-green" id="stat-completed">0</div>
+      <div class="stat-label">✅ Tasks Done</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-red" id="stat-redeemed">0</div>
+      <div class="stat-label">🎁 Redeemed</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-bottom:12px">📜 Recent Activity</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-tasks" onclick="switchPage('tasks')">
+    <span class="nav-icon">📋</span>Tasks
+  </button>
+  <button class="nav-btn" id="nav-rewards" onclick="switchPage('rewards')">
+    <span class="nav-icon">🎁</span>Rewards
+  </button>
+  <button class="nav-btn" id="nav-stats" onclick="switchPage('stats')">
+    <span class="nav-icon">📊</span>Stats
+  </button>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="addTaskModal" onclick="closeModal('addTaskModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="addTaskTitle">Add Task</div>
+    <div class="form-group">
+      <label class="form-label">Task name</label>
+      <input class="form-input" type="text" id="taskNameInput" placeholder="e.g. Morning workout" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <div class="type-toggle">
+        <button class="type-btn selected" id="typeMust" onclick="selectType('must')">🔴 Must-Do</button>
+        <button class="type-btn" id="typeDaily" onclick="selectType('daily')">🔵 Daily Habit</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Coin reward</label>
+      <div class="coins-display">
+        <input class="form-input" type="number" id="taskCoinsInput" value="10" min="1" max="500" oninput="updateCoinPreview()" />
+        <div class="coins-preview">🪙 <span id="coinPreview">10</span></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji (optional)</label>
+      <input class="form-input" type="text" id="taskEmojiInput" placeholder="e.g. 💪" maxlength="2" />
+    </div>
+    <button class="save-btn" onclick="saveTask()">Add Task</button>
+  </div>
+</div>
+
+<!-- ADD REWARD MODAL -->
+<div class="modal-overlay" id="addRewardModal" onclick="closeModal('addRewardModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add Reward</div>
+    <div class="form-group">
+      <label class="form-label">Reward name</label>
+      <input class="form-input" type="text" id="rewardNameInput" placeholder="e.g. Eat junk food" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optional)</label>
+      <input class="form-input" type="text" id="rewardDescInput" placeholder="e.g. One cheat meal of your choice" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Coin cost</label>
+      <div class="coins-display">
+        <input class="form-input" type="number" id="rewardCostInput" value="100" min="1" max="9999" oninput="updateRewardPreview()" />
+        <div class="coins-preview">🪙 <span id="rewardCostPreview">100</span></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji</label>
+      <input class="form-input" type="text" id="rewardEmojiInput" placeholder="e.g. 🍕" maxlength="2" value="🎁" />
+    </div>
+    <button class="save-btn" onclick="saveReward()">Add Reward</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- CELEBRATION -->
+<div class="celebration" id="celebration">
+  <div class="cel-emoji" id="celEmoji">🎉</div>
+  <div class="cel-title" id="celTitle">Task Complete!</div>
+  <div class="cel-coins" id="celCoins">+10 🪙</div>
+  <div class="cel-sub" id="celSub">Keep it up!</div>
+</div>
+
+<script>
+const DEFAULT_TASKS = [
+  { id: 't1', name: 'Morning workout', type: 'must', coins: 30, emoji: '💪', completed: false },
+  { id: 't2', name: 'Read for 30 mins', type: 'daily', coins: 15, emoji: '📚', completed: false },
+  { id: 't3', name: 'No phone first hour', type: 'daily', coins: 20, emoji: '📵', completed: false },
+  { id: 't4', name: 'Drink 8 glasses of water', type: 'daily', coins: 10, emoji: '💧', completed: false },
+];
+
+const DEFAULT_REWARDS = [
+  { id: 'r1', name: 'Eat junk food', desc: 'One cheat meal of your choice', cost: 100, emoji: '🍕' },
+  { id: 'r2', name: 'Sleep 1 hr extra', desc: 'Set that alarm an hour later', cost: 80, emoji: '😴' },
+  { id: 'r3', name: 'Movie/OTT binge', desc: 'Watch 3+ hrs guilt-free', cost: 150, emoji: '🎬' },
+  { id: 'r4', name: 'Gaming session', desc: '2 hours of gaming', cost: 120, emoji: '🎮' },
+  { id: 'r5', name: 'Social media time', desc: '1 hour of scrolling', cost: 50, emoji: '📱' },
+  { id: 'r6', name: 'Skip one task today', desc: 'Skip any one daily habit', cost: 60, emoji: '🙈' },
+];
+
+let state = loadState();
+
+function loadState() {
+  const saved = localStorage.getItem('habitcoins_v2');
+  if (saved) return JSON.parse(saved);
+  return {
+    coins: 0,
+    tasks: DEFAULT_TASKS,
+    rewards: DEFAULT_REWARDS,
+    history: [],
+    todayCoins: 0,
+    totalCompleted: 0,
+    totalRedeemed: 0,
+    streak: 0,
+    lastDate: null,
+  };
+}
+
+function saveState() {
+  localStorage.setItem('habitcoins_v2', JSON.stringify(state));
+}
+
+function today() {
+  return new Date().toDateString();
+}
+
+function checkAndResetDaily() {
+  const t = today();
+  if (state.lastDate !== t) {
+    if (state.lastDate) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (state.lastDate === yesterday.toDateString()) {
+        state.streak = (state.streak || 0) + 1;
+      } else {
+        state.streak = 0;
+      }
+    }
+    state.tasks.forEach(task => { task.completed = false; });
+    state.todayCoins = 0;
+    state.lastDate = t;
+    saveState();
+  }
+}
+
+function render() {
+  checkAndResetDaily();
+  renderHeader();
+  renderTasks();
+  renderRewards();
+  renderStats();
+}
+
+function renderHeader() {
+  const d = new Date();
+  document.getElementById('headerDate').textContent = d.toLocaleDateString('en-IN', {weekday:'long', month:'long', day:'numeric'});
+  document.getElementById('coinAmount').textContent = state.coins;
+  document.getElementById('todayCoins').textContent = state.todayCoins;
+  document.getElementById('streakCount').textContent = state.streak || 0;
+
+  const total = state.tasks.length;
+  const done = state.tasks.filter(t => t.completed).length;
+  document.getElementById('progressText').textContent = `${done} / ${total} tasks`;
+  document.getElementById('progressFill').style.width = total > 0 ? `${(done/total)*100}%` : '0%';
+}
+
+function renderTasks() {
+  const mustEl = document.getElementById('mustTasks');
+  const dailyEl = document.getElementById('dailyTasks');
+
+  const mustTasks = state.tasks.filter(t => t.type === 'must');
+  const dailyTasks = state.tasks.filter(t => t.type === 'daily');
+
+  mustEl.innerHTML = mustTasks.length ? mustTasks.map(taskHTML).join('') : emptyState('No must-do tasks yet', 'Add critical tasks that must get done');
+  dailyEl.innerHTML = dailyTasks.length ? dailyTasks.map(taskHTML).join('') : emptyState('No daily habits yet', 'Build good habits one day at a time');
+}
+
+function taskHTML(t) {
+  return `<div class="task-card ${t.completed ? 'completed' : ''} ${t.type === 'must' ? 'must-do' : ''}" onclick="toggleTask('${t.id}')">
+    <div class="task-check">${t.completed ? '✓' : ''}</div>
+    <div class="task-info">
+      <div class="task-name">${t.emoji ? t.emoji + ' ' : ''}${t.name}</div>
+      <div class="task-meta">
+        <span class="task-type-badge ${t.type === 'must' ? 'badge-must' : 'badge-daily'}">${t.type === 'must' ? 'MUST' : 'DAILY'}</span>
+        ${t.completed ? '✅ Done today' : 'Tap to complete'}
+      </div>
+    </div>
+    <div class="task-coins">🪙 ${t.coins}</div>
+    <div class="task-actions">
+      <button class="icon-btn delete-btn" onclick="event.stopPropagation(); deleteTask('${t.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+function emptyState(text, sub) {
+  return `<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">${text}</div><div class="empty-sub">${sub}</div></div>`;
+}
+
+function toggleTask(id) {
+  const task = state.tasks.find(t => t.id === id);
+  if (!task) return;
+
+  if (!task.completed) {
+    task.completed = true;
+    state.coins += task.coins;
+    state.todayCoins += task.coins;
+    state.totalCompleted++;
+    addHistory(`Completed: ${task.emoji || ''} ${task.name}`, task.coins, '✅');
+    showCelebration(task);
+    saveState();
+    render();
+  } else {
+    task.completed = false;
+    state.coins = Math.max(0, state.coins - task.coins);
+    state.todayCoins = Math.max(0, state.todayCoins - task.coins);
+    state.totalCompleted = Math.max(0, state.totalCompleted - 1);
+    addHistory(`Undid: ${task.name}`, -task.coins, '↩️');
+    saveState();
+    render();
+    showToast('↩️ Task unchecked');
+  }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState();
+  render();
+  showToast('🗑 Task deleted');
+}
+
+function renderRewards() {
+  const el = document.getElementById('rewardsList');
+  if (!state.rewards.length) {
+    el.innerHTML = emptyState('No rewards yet', 'Add things you want to earn!');
+    return;
+  }
+  el.innerHTML = state.rewards.map(r => `
+    <div class="reward-card">
+      <div class="reward-emoji">${r.emoji}</div>
+      <div class="reward-info">
+        <div class="reward-name">${r.name}</div>
+        <div class="reward-desc">${r.desc || ''}</div>
+        <div class="reward-cost">🪙 ${r.cost}</div>
+      </div>
+      <button class="redeem-btn" ${state.coins < r.cost ? 'disabled' : ''} onclick="redeemReward('${r.id}')">
+        ${state.coins < r.cost ? `Need ${r.cost - state.coins} more` : 'Redeem'}
+      </button>
+    </div>
+    <button class="icon-btn delete-btn" style="margin-top:-6px; margin-left:auto; display:flex;" onclick="deleteReward('${r.id}')">🗑 Remove</button>
+  `).join('');
+}
+
+function redeemReward(id) {
+  const reward = state.rewards.find(r => r.id === id);
+  if (!reward || state.coins < reward.cost) return;
+  state.coins -= reward.cost;
+  state.totalRedeemed++;
+  addHistory(`Redeemed: ${reward.emoji} ${reward.name}`, -reward.cost, '🎁');
+  saveState();
+  render();
+  showToast(`${reward.emoji} Enjoy your reward!`);
+  spawnConfetti();
+}
+
+function deleteReward(id) {
+  state.rewards = state.rewards.filter(r => r.id !== id);
+  saveState();
+  render();
+  showToast('Reward removed');
+}
+
+function renderStats() {
+  document.getElementById('stat-total-coins').textContent = state.coins;
+  document.getElementById('stat-streak').textContent = state.streak || 0;
+  document.getElementById('stat-completed').textContent = state.totalCompleted || 0;
+  document.getElementById('stat-redeemed').textContent = state.totalRedeemed || 0;
+
+  const histEl = document.getElementById('historyList');
+  if (!state.history.length) {
+    histEl.innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:20px 0;text-align:center">No activity yet. Complete a task!</div>';
+    return;
+  }
+  histEl.innerHTML = state.history.slice(0, 20).map(h => `
+    <div class="history-item">
+      <span class="history-icon">${h.icon}</span>
+      <span class="history-text">${h.text}</span>
+      <span class="history-coins" style="color: ${h.coins > 0 ? 'var(--green)' : 'var(--red)'}">
+        ${h.coins > 0 ? '+' : ''}${h.coins}🪙
+      </span>
+    </div>
+  `).join('');
+}
+
+function addHistory(text, coins, icon) {
+  state.history.unshift({ text, coins, icon, time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'}) });
+  if (state.history.length > 50) state.history.pop();
+}
+
+// MODALS
+let selectedType = 'must';
+
+function openAddTask(type) {
+  selectedType = type;
+  selectType(type);
+  document.getElementById('taskNameInput').value = '';
+  document.getElementById('taskCoinsInput').value = type === 'must' ? 30 : 15;
+  document.getElementById('taskEmojiInput').value = '';
+  document.getElementById('addTaskTitle').textContent = type === 'must' ? 'Add Must-Do Task' : 'Add Daily Habit';
+  updateCoinPreview();
+  document.getElementById('addTaskModal').classList.add('open');
+  setTimeout(() => document.getElementById('taskNameInput').focus(), 300);
+}
+
+function selectType(type) {
+  selectedType = type;
+  document.getElementById('typeMust').classList.toggle('selected', type === 'must');
+  document.getElementById('typeDaily').classList.toggle('selected', type === 'daily');
+}
+
+function updateCoinPreview() {
+  document.getElementById('coinPreview').textContent = document.getElementById('taskCoinsInput').value || 0;
+}
+
+function updateRewardPreview() {
+  document.getElementById('rewardCostPreview').textContent = document.getElementById('rewardCostInput').value || 0;
+}
+
+function saveTask() {
+  const name = document.getElementById('taskNameInput').value.trim();
+  const coins = parseInt(document.getElementById('taskCoinsInput').value) || 10;
+  const emoji = document.getElementById('taskEmojiInput').value.trim();
+  if (!name) { showToast('Please enter a task name'); return; }
+
+  state.tasks.push({
+    id: 't' + Date.now(),
+    name, type: selectedType, coins,
+    emoji: emoji || (selectedType === 'must' ? '🔴' : '🔵'),
+    completed: false
+  });
+  saveState();
+  render();
+  closeModal('addTaskModal');
+  showToast('✅ Task added!');
+}
+
+function openAddReward() {
+  document.getElementById('rewardNameInput').value = '';
+  document.getElementById('rewardDescInput').value = '';
+  document.getElementById('rewardCostInput').value = 100;
+  document.getElementById('rewardEmojiInput').value = '🎁';
+  updateRewardPreview();
+  document.getElementById('addRewardModal').classList.add('open');
+  setTimeout(() => document.getElementById('rewardNameInput').focus(), 300);
+}
+
+function saveReward() {
+  const name = document.getElementById('rewardNameInput').value.trim();
+  const desc = document.getElementById('rewardDescInput').value.trim();
+  const cost = parseInt(document.getElementById('rewardCostInput').value) || 100;
+  const emoji = document.getElementById('rewardEmojiInput').value.trim() || '🎁';
+  if (!name) { showToast('Please enter a reward name'); return; }
+
+  state.rewards.push({ id: 'r' + Date.now(), name, desc, cost, emoji });
+  saveState();
+  render();
+  closeModal('addRewardModal');
+  showToast('🎁 Reward added!');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// NAVIGATION
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  switchPage(tab);
+}
+
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + page).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(page)) t.classList.add('active');
+    else t.classList.remove('active');
+  });
+}
+
+// TOAST
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// CELEBRATION
+let celTimer;
+function showCelebration(task) {
+  const el = document.getElementById('celebration');
+  document.getElementById('celEmoji').textContent = task.emoji || '🎉';
+  document.getElementById('celTitle').textContent = `${task.name}`;
+  document.getElementById('celCoins').textContent = `+${task.coins} 🪙`;
+
+  const msgs = ['Keep it up! 💪', 'You\'re crushing it! 🔥', 'Discipline wins! ⚡', 'One step closer! 🎯', 'That\'s the spirit! 🌟'];
+  document.getElementById('celSub').textContent = msgs[Math.floor(Math.random() * msgs.length)];
+
+  el.classList.add('show');
+  spawnConfetti();
+  clearTimeout(celTimer);
+  celTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function spawnConfetti() {
+  const colors = ['#7c3aed','#f59e0b','#059669','#dc2626','#2563eb','#ec4899'];
+  for (let i = 0; i < 18; i++) {
+    setTimeout(() => {
+      const dot = document.createElement('div');
+      dot.className = 'confetti-dot';
+      dot.style.cssText = `
+        left: ${Math.random() * 100}vw;
+        top: ${Math.random() * 30}vh;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        animation-duration: ${1 + Math.random()}s;
+        animation-delay: ${Math.random() * 0.3}s;
+        width: ${6 + Math.random() * 8}px;
+        height: ${6 + Math.random() * 8}px;
+      `;
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 2000);
+    }, i * 30);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
